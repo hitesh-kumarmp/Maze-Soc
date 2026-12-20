@@ -1,58 +1,75 @@
 # RV32I Autonomous Maze SoC
 
-A standalone FPGA-based maze navigation system built around a custom five-stage
-RV32I pipelined processor, a parallel hardware BFS accelerator, procedural maze
-generation and real-time HDMI visualization.
+A standalone FPGA-based System-on-Chip featuring a custom five-stage RISC-V
+processor, a parallel hardware BFS accelerator, procedural maze generation,
+autonomous navigation and real-time HDMI visualization.
 
 Developed independently for **Zed Rush 2026 — Problem Statement 5**.
 
-**Developer:** Hitesh Kumar M.P.  
-**Institution:** Amrita Vishwa Vidyapeetham, Chennai  
-**Target:** ZedBoard — Xilinx Zynq-7020  
-**Tools:** Vivado 2026.1, Verilog HDL, Python
-
 ![FPGA](https://img.shields.io/badge/FPGA-Zynq--7020-blue)
 ![ISA](https://img.shields.io/badge/ISA-RV32I-blue)
-![Clock](https://img.shields.io/badge/Clock-100%20MHz-green)
+![Clock](https://img.shields.io/badge/Clock-100MHz-green)
 ![Timing](https://img.shields.io/badge/Timing-Passed-green)
 ![HDL](https://img.shields.io/badge/HDL-Verilog-orange)
-![Video](https://img.shields.io/badge/Display-HDMI-purple)
+![Display](https://img.shields.io/badge/Display-HDMI-purple)
+![Navigation](https://img.shields.io/badge/Navigation-Autonomous-green)
 
-## 1. Overview
+## 1. Project Overview
 
-The project integrates a custom RISC-V processor and a hardware pathfinding
-accelerator into a standalone System-on-Chip implemented in the programmable
-logic of the Zynq-7020 FPGA.
+The system integrates a custom pipelined RV32I processor with a dedicated
+hardware pathfinding accelerator on the Zynq-7020 FPGA.
 
-The processor executes bare-metal firmware responsible for generating mazes,
-handling user input, detecting collisions, selecting difficult maze
-configurations and controlling the hardware BFS accelerator.
+The processor executes bare-metal firmware responsible for randomized maze
+generation, difficulty optimization, peripheral management, collision
+detection and gameplay.
 
-The system supports manual gameplay, shortest-path assistance and fully
-autonomous maze navigation.
+The hardware BFS accelerator computes shortest paths using parallel
+1024-bit wavefront expansion, enabling both interactive path assistance and
+fully autonomous maze navigation.
 
-Game execution does not depend on the ARM Cortex-A9 processing system.
+All gameplay computation takes place in programmable logic without relying
+on the ARM Cortex-A9 processing system.
 
-## 2. Key Features
+## 2. Repository Structure
 
-- Custom five-stage, in-order RV32I processor
-- Register forwarding and pipeline hazard detection
+```text
+.
+├── Constraints/
+│   └── FPGA pin assignments and timing constraints
+├── Python and Hex/
+│   ├── Python firmware generator
+│   └── Generated firmware memory initialization files
+├── RTL/
+│   └── Verilog hardware modules
+├── Reports/
+│   ├── Screenshot 2026-12-20 083819.png
+│   ├── Screenshot 2026-12-20 083849.png
+│   ├── Screenshot 2026-12-20 083939.png
+│   └── Screenshot 2026-12-20 084702.png
+├── TB/
+│   └── Verilog simulation testbenches
+└── README.md
+```
+
+## 3. Key Features
+
+- Custom five-stage in-order RV32I processor
+- Data forwarding and pipeline hazard detection
 - Load-use interlocks and control-hazard flushing
-- Memory-mapped peripheral interface
+- Memory-mapped peripheral communication
 - Procedural 32 × 32 maze generation
-- Randomized depth-first search (DFS)
-- Maze difficulty optimization using tree diameter
-- 12 maze candidates in hard mode
-- 5,400 hardware BFS queries during hard-mode generation
+- Randomized DFS maze construction
+- Hardware-assisted tree diameter optimization
+- 12 difficulty-optimized maze candidates
 - 1024-bit parallel BFS accelerator
-- Shortest-path hints
-- Autonomous hardware-assisted navigation
-- Dual-port tile memory
-- HDMI visualization using the onboard ADV7511 transmitter
+- Real-time shortest-path hints
+- Autonomous maze-solving mode
+- Dual-port tile RAM
+- HDMI output using the ADV7511 transmitter
 - Hardware performance counters
-- Successful 100 MHz timing closure
+- Successful timing closure at 100 MHz
 
-## 3. System Architecture
+## 4. System Architecture
 
 ```mermaid
 flowchart TD
@@ -68,33 +85,34 @@ flowchart TD
     GPIO --> LED[LEDs]
     TILE --> HDMI[HDMI Controller]
     HDMI --> ADV[ADV7511 Transmitter]
-    ADV --> MON[HDMI Monitor]
+    ADV --> MON[HDMI Display]
 ```
 
 ### Hardware Specifications
 
 | Parameter | Specification |
 |---|---|
+| Development board | ZedBoard |
 | FPGA | XC7Z020-CLG484-1 |
-| Processor ISA | RV32I integer instruction subset |
-| Pipeline | Five-stage |
-| Execution | Scalar, in-order |
-| Register file | 32 × 32-bit |
+| Processor architecture | RV32I |
+| Pipeline depth | Five stages |
+| Execution architecture | Scalar, in-order |
 | System clock | 100 MHz |
+| Register file | 32 × 32-bit |
 | Instruction memory | 16 KiB |
 | Data memory | 16 KiB |
 | Maze dimensions | 32 × 32 |
-| Maze capacity | 1024 tiles |
-| Tile data width | 8 bits |
+| Tile capacity | 1024 |
+| Tile width | 8 bits |
 | Tile memory | 1 KiB |
 | BFS bitmap width | 1024 bits |
 | Display resolution | 640 × 480 |
 | Nominal pixel clock | 25 MHz |
-| Calculated refresh rate | 59.52 Hz |
+| Calculated display refresh rate | 59.52 Hz |
+| HDL | Verilog |
+| Development environment | Vivado 2026.1 |
 
-## 4. RISC-V Processor
-
-The processor follows a conventional five-stage pipeline:
+## 5. Five-Stage RV32I Processor
 
 ```mermaid
 flowchart LR
@@ -106,15 +124,18 @@ flowchart LR
     WB -. Forwarding .-> EX
 ```
 
-| Stage | Function |
-|---|---|
-| IF | Program counter and instruction fetch |
-| ID | Instruction decoding and register access |
-| EX | Arithmetic, logical operations and branch evaluation |
-| MEM | Data memory and peripheral access |
-| WB | Architectural register write-back |
+The processor implements five pipeline stages with dedicated hazard
+management and forwarding logic.
 
-### Implemented Instruction Classes
+| Pipeline Stage | Responsibility |
+|---|---|
+| IF | Program counter management and instruction fetch |
+| ID | Instruction decoding and register access |
+| EX | ALU operations and branch evaluation |
+| MEM | Memory and peripheral access |
+| WB | Register write-back |
+
+### Supported Instruction Classes
 
 | Class | Instructions |
 |---|---|
@@ -124,87 +145,112 @@ flowchart LR
 | Store | SW, SH, SB |
 | Branch | BEQ, BNE, BLT, BGE, BLTU, BGEU |
 | Jump | JAL, JALR |
-| Upper immediate | LUI, AUIPC |
+| Upper Immediate | LUI, AUIPC |
 
 Full architectural compliance certification has not been performed.
 
-## 5. Hardware BFS Accelerator
+## 6. Parallel Hardware BFS Accelerator
 
-Unlike conventional queue-based software BFS, the accelerator represents
-the maze using three parallel bitmaps:
+The accelerator implements breadth-first search using bit-parallel
+wavefront expansion rather than conventional queue-based vertex traversal.
+
+Three 1024-bit registers represent the complete maze state.
 
 | Bitmap | Width |
 |---|---:|
-| Wall map | 1024 bits |
-| Visited map | 1024 bits |
-| Current frontier | 1024 bits |
+| Walls | 1024 bits |
+| Visited | 1024 bits |
+| Frontier | 1024 bits |
 
-The next frontier is generated using directional shifts and Boolean
-operations across the entire maze.
+The four neighboring wavefronts are generated using directional shifts:
 
 ```text
 North = Frontier >> 32
 South = Frontier << 32
 East  = (Frontier & NOT_RIGHT) << 1
 West  = (Frontier & NOT_LEFT) >> 1
+```
 
+The next frontier is computed as:
+
+```text
 Next_Frontier =
     (North | South | East | West)
     & ~Walls
     & ~Visited
 ```
 
-Column masks prevent horizontal wrapping between adjacent rows.
+Boundary masks prevent horizontal wrapping between maze rows.
 
-The accelerator performs reverse BFS from the destination and returns:
+Each wavefront expansion processes the complete 1024-bit maze
+representation in parallel.
+
+The accelerator provides:
 
 - Destination reachability
 - Minimum path distance
 - Optimal next tile
-- Execution cycle count
+- BFS execution cycles
 
-For reachable destinations, the tested accelerator completes one
-wavefront expansion per clock cycle.
+Reverse BFS begins at the destination and expands until the player's
+position is reached or no further expansion is possible.
 
-## 6. Dynamic Maze Generation
+## 7. Dynamic Maze Generation
 
-Maze generation is performed by firmware executing on the custom
-RV32I processor.
+Maze generation is performed entirely by firmware executing on the
+custom RISC-V processor.
 
-### Generation Process
+The generation algorithm combines randomized depth-first search
+with hardware-assisted diameter optimization.
 
-1. Initialize the maze with walls.
-2. Use the hardware cycle counter to seed a xorshift32 PRNG.
-3. Generate connected passages using randomized DFS.
-4. Construct the accelerator wall bitmap.
-5. Evaluate shortest-path distances using hardware BFS.
-6. Find diameter endpoints using two farthest-node searches.
-7. Generate 12 candidate mazes in hard mode.
-8. Select the candidate with the greatest diameter.
-9. Restore the selected maze and initialize gameplay.
-
-Hard mode produces a perfect maze with a unique path between connected
-locations. Easy mode introduces additional passages to reduce difficulty.
-
-Each hard-mode maze candidate contains 225 logical DFS cells.
-
-The diameter search performs:
-
-```text
-225 cells × 2 searches × 12 candidates = 5,400 BFS queries
-```
-
-## 7. Autonomous Navigation
-
-Autonomous navigation allows the system to solve dynamically generated
-mazes without manual input.
+### Generation Pipeline
 
 ```mermaid
 flowchart TD
-    A[Read Current Player Position] --> B[Launch Hardware BFS]
-    B --> C[Wait for Completion]
-    C --> D{Goal Reachable?}
-    D -->|No| E[Stop Navigation]
+    A[Initialize Wall Map] --> B[Seed Xorshift32 PRNG]
+    B --> C[Randomized DFS]
+    C --> D[Construct BFS Wall Bitmap]
+    D --> E[First Farthest-Node Search]
+    E --> F[Second Farthest-Node Search]
+    F --> G[Evaluate Maze Diameter]
+    G --> H{More Candidates?}
+    H -->|Yes| C
+    H -->|No| I[Restore Hardest Maze]
+    I --> J[Initialize Gameplay]
+```
+
+### Difficulty Optimization
+
+Hard mode generates 12 candidate mazes and evaluates the diameter
+of each candidate.
+
+Each maze contains 225 logical DFS cells.
+
+The hardware accelerator performs:
+
+```text
+225 logical cells
+× 2 farthest-node searches
+× 12 candidates
+= 5,400 BFS queries
+```
+
+The candidate with the greatest diameter is selected for gameplay,
+increasing the minimum required traversal distance.
+
+Easy mode introduces randomized additional passages.
+
+## 8. Autonomous Navigation
+
+The V5.1 firmware supports autonomous navigation using the hardware BFS
+accelerator.
+
+```mermaid
+flowchart TD
+    A[Current Player Position] --> B[Launch Hardware BFS]
+    B --> C[Wait for Accelerator]
+    C --> D{Reachable?}
+    D -->|No| E[Stop]
     D -->|Yes| F[Read Optimal Next Tile]
     F --> G[Update Player Position]
     G --> H{Goal Reached?}
@@ -212,23 +258,23 @@ flowchart TD
     H -->|Yes| I[Maze Solved]
 ```
 
-The processor repeatedly requests the optimal next move from the BFS
-accelerator and updates the player position in tile memory.
+The processor repeatedly requests the optimal next tile from the
+accelerator and updates the player position accordingly.
 
-A firmware-controlled delay makes the autonomous movement visible
-on the HDMI display.
+A firmware-controlled delay enables visible autonomous navigation on
+the HDMI monitor.
 
-Autonomous navigation has been successfully demonstrated on the physical
-ZedBoard using the V5.1 firmware.
+Autonomous navigation has been successfully demonstrated on the
+physical ZedBoard.
 
-## 8. Memory-Mapped I/O
+## 9. Memory-Mapped I/O
 
-| Base address | Peripheral |
+| Base Address | Peripheral |
 |---|---|
 | `0x10000000` | Data memory |
 | `0x40000000` | GPIO and performance counters |
 | `0x40001000` | Tile RAM |
-| `0x40002000` | BFS accelerator |
+| `0x40002000` | Hardware BFS accelerator |
 
 ### BFS Register Map
 
@@ -237,58 +283,68 @@ ZedBoard using the V5.1 firmware.
 | `0x00` | Start command |
 | `0x04` | Source tile |
 | `0x08` | Destination tile |
-| `0x0C` | Busy, done and reachable status |
+| `0x0C` | Busy, done and reachable flags |
 | `0x10` | Shortest-path distance |
 | `0x14` | Optimal next tile |
-| `0x18` | Execution cycles |
+| `0x18` | Execution cycle count |
 | `0x80–0xFC` | Wall bitmap registers |
 
-## 9. HDMI Display Architecture
-
-The processor writes tile values to a dual-port tile memory.
-
-An independent hardware raster controller reads the tile memory and
-generates pixel colours, synchronization signals and video timing.
-
-The onboard ADV7511 HDMI transmitter receives the video signals and
-is configured through an I2C initialization sequence.
+## 10. HDMI Display Architecture
 
 ```mermaid
 flowchart LR
-    CPU[RV32I Processor] --> RAM[Tile RAM]
+    CPU[RV32I Processor] --> RAM[Dual-Port Tile RAM]
     RAM --> RC[Raster Controller]
     RC --> ADV[ADV7511]
-    ADV --> HDMI[HDMI Display]
     I2C[I2C Initialization] --> ADV
+    ADV --> MON[HDMI Monitor]
 ```
 
-Instead of storing a complete 640 × 480 RGB565 framebuffer, which
-requires 600 KiB, the system stores only 1 KiB of tile codes.
+The display architecture operates independently of processor execution.
 
-This substantially reduces display memory requirements.
+The CPU writes tile information into dual-port RAM while the raster
+controller continuously reads the tile memory to generate video output.
 
-## 10. Implementation Results
+The ADV7511 transmitter is configured using an I2C initialization
+controller and converts the incoming digital video signals into HDMI.
+
+### Memory-Efficient Rendering
+
+A conventional 640 × 480 RGB565 framebuffer requires 600 KiB.
+
+The implemented tile-based display requires only 1 KiB of tile memory,
+excluding rendering logic.
+
+| Rendering Architecture | Pixel or Tile Storage |
+|---|---:|
+| RGB565 framebuffer | 600 KiB |
+| Tile-based display | 1 KiB |
+| Storage reduction | 600× |
+
+## 11. FPGA Implementation Results
 
 ### Timing Analysis
 
-| Parameter | Result |
+| Timing Parameter | Result |
 |---|---:|
 | Target frequency | 100 MHz |
 | Clock period | 10 ns |
-| Worst Negative Slack (WNS) | +0.133 ns |
-| Total Negative Slack (TNS) | 0.000 ns |
-| Worst Hold Slack (WHS) | +0.106 ns |
-| Total Hold Slack (THS) | 0.000 ns |
+| Worst Negative Slack | +0.133 ns |
+| Total Negative Slack | 0.000 ns |
+| Worst Hold Slack | +0.106 ns |
+| Total Hold Slack | 0.000 ns |
 | Worst Pulse Width Slack | +4.500 ns |
 | Failing setup endpoints | 0 |
 | Failing hold endpoints | 0 |
 | Total setup endpoints | 15,179 |
 | Timing status | PASS |
 
-Timing optimization improved setup slack from −5.517 ns to +0.133 ns,
-an improvement of 5.650 ns.
+The design achieved successful timing closure at 100 MHz.
 
-![Timing Summary](Reports/Screenshot%202026-12-20%20083819%282%29.webp)
+Iterative architectural optimization improved setup slack from
+−5.517 ns to +0.133 ns, a total improvement of 5.650 ns.
+
+![Vivado Timing Summary](Reports/Screenshot%202026-12-20%20083819.png)
 
 ### Resource Utilization
 
@@ -301,7 +357,7 @@ an improvement of 5.650 ns.
 | Bonded IOB | 44 | 200 | 22.00% |
 | BUFGCTRL | 1 | 32 | 3.13% |
 
-### Hierarchical Utilization
+### Hierarchical Resource Breakdown
 
 | Module | LUTs | Registers | BRAM |
 |---|---:|---:|---:|
@@ -310,54 +366,64 @@ an improvement of 5.650 ns.
 | HDMI controller | 54 | 47 | 0 |
 | ADV7511 initializer | 75 | 72 | 0 |
 | MMIO controller | 81 | 159 | 4.5 |
-| Total SoC | 7,534 | 5,122 | 8.5 |
+| Complete SoC | 7,534 | 5,122 | 8.5 |
 
-![Hierarchical Utilization](Reports/Screenshot%202026-12-20%20083849%282%29.webp)
+![Vivado Resource Utilization](Reports/Screenshot%202026-12-20%20083849.png)
 
-### Power Analysis
+## 12. Power Analysis
 
-| Parameter | Result |
+| Parameter | Estimated Value |
 |---|---:|
-| Estimated total on-chip power | 147 mW |
-| Estimated static power | 107 mW |
-| Estimated dynamic power | 40 mW |
-| Estimated junction temperature | 26.7°C |
+| Total on-chip power | 147 mW |
+| Static power | 107 mW |
+| Dynamic power | 40 mW |
+| Clock power | 15 mW |
+| Signal power | 4 mW |
+| Logic power | 3 mW |
+| I/O power | 18 mW |
+| BRAM power | <1 mW |
+| Junction temperature | 26.7°C |
 | Ambient temperature | 25.0°C |
 | Analysis confidence | Low |
 
-![Power Analysis](Reports/Screenshot%202026-12-20%20083939%282%29.webp)
+![Vivado Power Analysis](Reports/Screenshot%202026-12-20%20083939.png)
 
-Power values are Vivado implementation estimates and have not been
-independently measured using external instrumentation.
+These figures are Vivado estimates derived from the implemented
+netlist. They are not external physical power measurements.
 
-## 11. BFS Accelerator Benchmarks
+## 13. Hardware BFS Benchmarks
 
-The hardware BFS accelerator was validated using three deterministic
-32 × 32 maze configurations in Vivado XSim.
+The hardware accelerator was validated using three deterministic maze
+configurations in Vivado XSim.
 
-| Test | Reachable | Shortest Distance | Cycles | Latency |
+| Test Case | Reachable | Shortest Path | Cycles | Latency |
 |---|---|---:|---:|---:|
-| Open maze | Yes | 56 | 56 | 0.560 µs |
-| Serpentine corridor | Yes | 448 | 448 | 4.480 µs |
-| Blocked maze | No | N/A | 42 | 0.420 µs |
+| Open maze | Yes | 56 | 56 | 560 ns |
+| Serpentine corridor | Yes | 448 | 448 | 4,480 ns |
+| Unreachable destination | No | N/A | 42 | 420 ns |
 
-**All three test cases matched the expected reachability and distance.**
+**Verification result: 3/3 test cases passed.**
 
-![BFS Benchmark](Reports/Screenshot%202026-12-20%20084702%281%29.png)
+![Hardware BFS Benchmark](Reports/Screenshot%202026-12-20%20084702.png)
 
-Accelerator latency is calculated using the RTL execution cycle counter
-and the 100 MHz clock period:
+At 100 MHz:
 
 ```text
-Latency = BFS execution cycles × 10 ns
+Clock period = 10 ns
+
+BFS latency = Execution cycles × 10 ns
 ```
 
-These results represent accelerator computation latency, excluding
-MMIO configuration and processor polling overhead.
+The accelerator successfully computed a 448-move shortest path
+in 4.48 µs in RTL simulation.
 
-A measured Cortex-A9 software speedup comparison remains future work.
+The reported latency excludes processor polling and MMIO configuration
+overhead.
 
-## 12. Board Controls
+A measured comparison against ARM Cortex-A9 software BFS remains
+future work.
+
+## 14. Hardware Controls
 
 | Control | Function |
 |---|---|
@@ -365,75 +431,69 @@ A measured Cortex-A9 software speedup comparison remains future work.
 | BTND | Move down |
 | BTNL | Move left |
 | BTNR | Move right |
-| BTNC | Generate a new maze |
-| SW0 | Enable shortest-path hints |
-| SW1 | Difficulty selection |
+| BTNC | Regenerate maze |
+| SW0 | Shortest-path hint |
+| SW1 | Difficulty |
 | SW6 | Autonomous navigation |
 | SW7 | System reset |
 
-### Display Legend
+### Diagnostic LED Patterns
 
-| Colour | Meaning |
-|---|---|
-| Dark blue | Traversable passage |
-| Grey-blue | Wall |
-| Cyan | Player |
-| Green | Destination |
-| Yellow | Shortest-path hint |
-
-### Diagnostic LED Signatures
-
-| Pattern | Status |
+| Pattern | Description |
 |---|---|
 | `0xC6` | Hard mode ready |
 | `0x36` | Easy mode ready |
 | `0xA6` | Autonomous navigation active |
-| `0xE6` | Autonomous pathfinding error |
+| `0xE6` | Autonomous BFS error |
 | `0xFF` | Maze solved |
 
-## 13. Build Instructions
+## 15. Build and Deployment
 
 ### Requirements
 
 - AMD Xilinx Vivado
 - ZedBoard development board
-- HDMI monitor
-- USB-JTAG cable
-- Python 3 for firmware generation
+- Python 3
+- HDMI-compatible monitor
+- USB-JTAG connection
 
-### Procedure
+### Build Procedure
 
-1. Create a Vivado RTL project targeting `xc7z020clg484-1`.
-2. Import the Verilog source modules.
-3. Add the ZedBoard XDC constraints.
+1. Create a new Vivado project targeting `xc7z020clg484-1`.
+2. Import the Verilog modules from `RTL/`.
+3. Import the XDC files from `Constraints/`.
 4. Set `maze_soc` as the synthesis top.
-5. Execute the Python firmware generator.
-6. Configure the instruction BRAM initialization file to point to
-   the generated `maze_firmware.hex`.
-7. Run synthesis.
-8. Run implementation.
-9. Generate the bitstream.
-10. Program the ZedBoard using Vivado Hardware Manager.
-11. Connect the HDMI monitor and release system reset.
+5. Run the Python firmware generator in `Python and Hex/`.
+6. Configure the instruction BRAM initialization path to the generated
+   `maze_firmware.hex`.
+7. Run synthesis and implementation.
+8. Generate the bitstream.
+9. Program the ZedBoard through Hardware Manager.
+10. Connect an HDMI display.
 
-Alternatively, use the supplied prebuilt bitstream to demonstrate
-the system without rebuilding the RTL.
+### Simulation
 
-## 14. Future Work
+Import the testbenches from `TB/` into Vivado Simulation Sources.
 
-- Measured hardware versus ARM Cortex-A9 benchmarking
-- Live CPI and MIPS analysis
-- Global direction-field generation using reverse BFS
-- Simultaneous multi-agent autonomous navigation
-- Larger maze dimensions
-- Further reduction of accelerator LUT utilization
-- Dynamic obstacle avoidance and replanning
-- Branch prediction and deeper processor pipelines
+Select the required testbench as the simulation top and launch
+behavioral simulation.
 
-## 15. Author
+## 16. Future Work
 
-**Hitesh Kumar M.P.**  
+- Parallel multi-agent autonomous navigation
+- Global direction-field generation using a single reverse BFS
+- Real-time dynamic obstacle avoidance
+- Further LUT and timing optimization
+- Measured Cortex-A9 software versus hardware benchmarking
+- Live CPI, MIPS and stall reporting
+- Larger dynamically generated environments
+- Advanced processor microarchitectural optimizations
+
+## 17. Author
+
+**Hitesh Kumar M.P.**
+
 B.Tech Electronics and Communication Engineering  
 Amrita Vishwa Vidyapeetham, Chennai
 
-Developed independently for Zed Rush 2026.
+Independently developed for Zed Rush 2026.
